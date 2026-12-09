@@ -132,7 +132,7 @@ def get_unbooked_interest_for_loans(
 	accrued_interests = frappe.db.get_all(
 		"Loan Interest Accrual",
 		filters,
-		["loan", "loan_disbursement", "SUM(interest_amount) as unbooked_interest"],
+		["loan", "loan_disbursement", {"SUM": "interest_amount", "as": "unbooked_interest"}],
 		group_by="loan, loan_disbursement",
 	)
 

@@ -343,7 +343,7 @@ def write_off_suspense_entries(
 	amounts = frappe._dict(
 		frappe.db.get_all(
 			"GL Entry",
-			fields=["account", "sum(credit) - sum(debit) as amount"],
+			fields=["account", {"SUB": [{"SUM": "credit"}, {"SUM": "debit"}], "as": "amount"}],
 			filters={
 				"against_voucher_type": "Loan",
 				"against_voucher": loan,
@@ -377,7 +377,14 @@ def write_off_suspense_entries(
 				accounts.interest_waiver_account if is_write_off else accounts.interest_income_account
 			)
 			make_journal_entry(
-				posting_date, company, loan, amount, debit_account, credit_account, is_reverse=is_reverse
+				posting_date=posting_date,
+				value_date=posting_date,
+				company=company,
+				loan=loan,
+				amount=amount,
+				debit_account=debit_account,
+				credit_account=credit_account,
+				is_reverse=is_reverse,
 			)
 
 	if amounts.get(accounts.penalty_suspense_account, 0) > 0:
@@ -394,7 +401,14 @@ def write_off_suspense_entries(
 				accounts.penalty_waiver_account if is_write_off else accounts.penalty_income_account
 			)
 			make_journal_entry(
-				posting_date, company, loan, amount, debit_account, credit_account, is_reverse=is_reverse
+				posting_date=posting_date,
+				value_date=posting_date,
+				company=company,
+				loan=loan,
+				amount=amount,
+				debit_account=debit_account,
+				credit_account=credit_account,
+				is_reverse=is_reverse,
 			)
 
 	if amounts.get(accounts.additional_interest_suspense, 0) > 0:
@@ -411,7 +425,14 @@ def write_off_suspense_entries(
 				accounts.additional_interest_waiver if is_write_off else accounts.additional_interest_income
 			)
 			make_journal_entry(
-				posting_date, company, loan, amount, debit_account, credit_account, is_reverse=is_reverse
+				posting_date=posting_date,
+				value_date=posting_date,
+				company=company,
+				loan=loan,
+				amount=amount,
+				debit_account=debit_account,
+				credit_account=credit_account,
+				is_reverse=is_reverse,
 			)
 
 
@@ -450,7 +471,7 @@ def write_off_charges(
 	amounts = frappe._dict(
 		frappe.db.get_all(
 			"GL Entry",
-			fields=["account", "sum(credit) - sum(debit) as amount"],
+			fields=["account", {"SUB": [{"SUM": "credit"}, {"SUM": "debit"}], "as": "amount"}],
 			filters={
 				"against_voucher_type": "Loan",
 				"against_voucher": loan,
@@ -482,18 +503,26 @@ def write_off_charges(
 					)
 					income_amount = amount - base_amount
 					make_journal_entry(
-						posting_date,
-						company,
-						loan,
-						income_amount,
-						waiver_account,
-						income_account,
+						posting_date=posting_date,
+						value_date=posting_date,
+						company=company,
+						loan=loan,
+						amount=income_amount,
+						debit_account=waiver_account,
+						credit_account=income_account,
 						is_reverse=is_reverse,
 					)
 
 			waiver_account = suspense_account_map.get(account)
 			make_journal_entry(
-				posting_date, company, loan, amount, account, waiver_account, is_reverse=is_reverse
+				posting_date=posting_date,
+				value_date=posting_date,
+				company=company,
+				loan=loan,
+				amount=amount,
+				debit_account=account,
+				credit_account=waiver_account,
+				is_reverse=is_reverse,
 			)
 
 
@@ -539,7 +568,7 @@ def get_write_off_waivers(loan_name, posting_date):
 				"docstatus": 1,
 				"is_write_off_waiver": 1,
 			},
-			fields=["repayment_type", "sum(amount_paid) as amount"],
+			fields=["repayment_type", {"SUM": "amount_paid", "as": "amount"}],
 			group_by="repayment_type",
 			as_list=1,
 		)

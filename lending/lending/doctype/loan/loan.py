@@ -1373,6 +1373,9 @@ def move_unpaid_interest_to_suspense_ledger(loan, posting_date=None, value_date=
 	if not posting_date:
 		posting_date = getdate()
 
+	if not value_date:
+		value_date = posting_date
+
 	loan_product = frappe.db.get_value("Loan", loan, "loan_product")
 	company = frappe.db.get_value("Loan", loan, "company")
 
@@ -1400,7 +1403,7 @@ def move_unpaid_interest_to_suspense_ledger(loan, posting_date=None, value_date=
 	amounts = frappe._dict(
 		frappe.db.get_all(
 			"GL Entry",
-			fields=["account", "sum(credit) - sum(debit) as amount"],
+			fields=["account", {"SUB": [{"SUM": "credit"}, {"SUM": "debit"}], "as": "amount"}],
 			filters={
 				"against_voucher_type": "Loan",
 				"against_voucher": loan,
@@ -1644,7 +1647,10 @@ def make_journal_entry(
 					"cost_center": erpnext.get_default_cost_center(company),
 				},
 			],
-			"remarks": remark,
+			# ERPNext v16 names the field "remark" (not "remarks"); with the
+			# wrong key the remark was silently dropped and the suspense and
+			# write-off entries were not traceable in the ledger.
+			"remark": remark,
 		}
 	)
 

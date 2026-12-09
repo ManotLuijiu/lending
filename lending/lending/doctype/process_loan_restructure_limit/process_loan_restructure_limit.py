@@ -3,6 +3,7 @@
 
 import frappe
 from frappe.model.document import Document
+from frappe.query_builder.functions import Sum
 from frappe.utils import flt, getdate
 
 
@@ -144,9 +145,9 @@ def get_outstanding_pos(branch, company, delinquent=0):
 		"Loan",
 		filters,
 		[
-			"sum(total_payment) as total_payment",
-			"sum(total_principal_paid) as total_principal_paid",
-			"sum(total_interest_payable) as total_interest_payable",
+			Sum(frappe.qb.DocType("Loan").total_payment).as_("total_payment"),
+			Sum(frappe.qb.DocType("Loan").total_principal_paid).as_("total_principal_paid"),
+			Sum(frappe.qb.DocType("Loan").total_interest_payable).as_("total_interest_payable"),
 		],
 		as_dict=1,
 	)
@@ -163,7 +164,7 @@ def get_utilized_limit(branch, company, delinquent=0):
 	utilized_limit = frappe.db.get_value(
 		"Loan Restructure",
 		filters,
-		["sum(pending_principal_amount)"],
+		Sum(frappe.qb.DocType("Loan Restructure").pending_principal_amount),
 	)
 
 	return flt(utilized_limit)
@@ -176,7 +177,9 @@ def get_in_process_limit(branch, company, delinquent=0):
 		filters.update({"pre_restructure_dpd": (">=", 1)})
 
 	in_process_limit = frappe.db.get_value(
-		"Loan Restructure", filters, ["sum(pending_principal_amount)"]
+		"Loan Restructure",
+		filters,
+		Sum(frappe.qb.DocType("Loan Restructure").pending_principal_amount),
 	)
 
 	return flt(in_process_limit)

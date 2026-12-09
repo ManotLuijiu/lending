@@ -240,7 +240,12 @@ def get_payable_balances(posting_date, accounts):
 			"account": ("in", accounts),
 			"voucher_type": ("!=", "Loan Disbursement"),
 		},
-		fields=["against_voucher", "account", "sum(debit) as debit", "sum(credit) as credit"],
+		fields=[
+			"against_voucher",
+			"account",
+			{"SUM": "debit", "as": "debit"},
+			{"SUM": "credit", "as": "credit"},
+		],
 		group_by="against_voucher, account",
 	)
 

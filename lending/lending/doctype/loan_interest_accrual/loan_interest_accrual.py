@@ -4,7 +4,7 @@
 
 import frappe
 from frappe import _
-from frappe.query_builder.functions import Cast
+from frappe.query_builder.functions import Cast, Max
 from frappe.utils import (
 	add_days,
 	add_months,
@@ -575,10 +575,12 @@ def get_principal_amount_for_term_loan(repayment_schedule, date):
 
 
 def get_term_loan_payment_date(loan_repayment_schedule, date):
+	repayment_schedule = frappe.qb.DocType("Repayment Schedule")
+
 	payment_date = frappe.db.get_value(
 		"Repayment Schedule",
 		{"parent": loan_repayment_schedule, "payment_date": ("<=", date)},
-		"MAX(payment_date)",
+		Max(repayment_schedule.payment_date),
 	)
 
 	return payment_date

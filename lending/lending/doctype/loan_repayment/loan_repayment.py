@@ -3032,7 +3032,15 @@ def get_accrued_interest(
 
 
 def get_net_paid_amount(loan):
-	return frappe.db.get_value("Loan", {"name": loan}, "sum(total_amount_paid - refund_amount)")
+	Loan = frappe.qb.DocType("Loan")
+
+	net_paid_amount = (
+		frappe.qb.from_(Loan)
+		.select(Sum(Loan.total_amount_paid - Loan.refund_amount))
+		.where(Loan.name == loan)
+	).run()[0][0] or 0
+
+	return net_paid_amount
 
 
 @frappe.whitelist(methods=["POST"])

@@ -238,7 +238,7 @@ def get_payments(loans, filters):
 	return frappe._dict(
 		frappe.get_all(
 			"Loan Repayment",
-			fields=["against_loan", "sum(amount_paid)"],
+			fields=["against_loan", {"SUM": "amount_paid"}],
 			filters=query_filters,
 			group_by="against_loan",
 			as_list=1,
